@@ -22,6 +22,7 @@ public abstract class BaseDao<T extends BaseEntity> {
             throws SQLException;
     protected abstract T dariBaris(ResultSet r) throws SQLException;
     // ---------- alur yang sama untuk semua tabel ----------
+
     public void simpan(T objek) throws ValidationException, DataAccessException {
         objek.validasi();
         try (Connection c = koneksi.buka();
@@ -38,18 +39,19 @@ public abstract class BaseDao<T extends BaseEntity> {
             throw new DataAccessException("gagal menyimpan data " + namaTabel(), e);
         }
     }
+
     public boolean ubah(T objek) throws ValidationException, DataAccessException {
         objek.validasi();
         try (Connection c = koneksi.buka();
              PreparedStatement ps = c.prepareStatement(sqlUpdate())) {
             isiParameter(ps, objek);
-            // tanda tanya terakhir milik WHERE id = ?
             ps.setInt(kolomData().length + 1, objek.getId());
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
             throw new DataAccessException("gagal mengubah data " + namaTabel(), e);
         }
     }
+
     public boolean hapus(int id) throws DataAccessException {
         String sql = "DELETE FROM " + namaTabel() + " WHERE id = ?";
         try (Connection c = koneksi.buka();
@@ -60,6 +62,7 @@ public abstract class BaseDao<T extends BaseEntity> {
             throw new DataAccessException("gagal menghapus data " + namaTabel(), e);
         }
     }
+
     public List<T> ambilSemua() throws DataAccessException {
         String sql = "SELECT * FROM " + namaTabel() + " ORDER BY id";
         List<T> hasil = new ArrayList<T>();
@@ -74,6 +77,7 @@ public abstract class BaseDao<T extends BaseEntity> {
         }
         return hasil;
     }
+
     public T cariId(int id) throws DataAccessException {
         String sql = "SELECT * FROM " + namaTabel() + " WHERE id = ?";
         try (Connection c = koneksi.buka();
@@ -86,6 +90,47 @@ public abstract class BaseDao<T extends BaseEntity> {
             throw new DataAccessException("gagal mencari data " + namaTabel(), e);
         }
     }
+
+    // ==================== DITAMBAHKAN PERTEMUAN 13 ====================
+    /**
+     * Mencari seluruh baris yang satu kolomnya bernilai tertentu.
+     * protected, bukan public: yang boleh memakainya hanya DAO turunan,
+     * yang membungkusnya menjadi method bernama jelas seperti cariNama.
+     */
+    protected List<T> cariDengan(String kolom, Object nilai)
+            throws DataAccessException {
+        if (!kolomDiizinkan(kolom)) {
+            throw new DataAccessException(
+                    "kolom " + kolom + " bukan milik tabel " + namaTabel(), null);
+        }
+        String sql = "SELECT * FROM " + namaTabel()
+                + " WHERE " + kolom + " = ? ORDER BY id";
+        List<T> hasil = new ArrayList<T>();
+        try (Connection c = koneksi.buka();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setObject(1, nilai);
+            try (ResultSet r = ps.executeQuery()) {
+                while (r.next()) {
+                    hasil.add(dariBaris(r));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("gagal mencari data " + namaTabel(), e);
+        }
+        return hasil;
+    }
+
+    /** Hanya nama kolom yang ditulis sendiri oleh DAO turunan yang diizinkan. */
+    private boolean kolomDiizinkan(String kolom) {
+        for (String k : kolomData()) {
+            if (k.equals(kolom)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    // ==================================================================
+
     // ---------- penyusun SQL ----------
     private String sqlInsert() {
         String[] kolom = kolomData();
@@ -103,6 +148,7 @@ public abstract class BaseDao<T extends BaseEntity> {
         sb.append(")");
         return sb.toString();
     }
+
     private String sqlUpdate() {
         String[] kolom = kolomData();
         StringBuilder sb = new StringBuilder();
@@ -114,6 +160,7 @@ public abstract class BaseDao<T extends BaseEntity> {
         sb.append(" WHERE id = ?");
         return sb.toString();
     }
+
     public String lihatSqlInsert() { return sqlInsert(); }
     public String lihatSqlUpdate() { return sqlUpdate(); }
 }
