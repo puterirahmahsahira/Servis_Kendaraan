@@ -6,6 +6,7 @@ import model.Pelanggan;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -23,6 +24,7 @@ public class FormPelanggan extends BaseForm {
     private JTextField txtNama;
     private JTextField txtTelepon;
     private JTextField txtAlamat;
+    private JTextField txtCariNama;
 
     private GenericTableModel<Pelanggan> model;
     private JTable tabel;
@@ -38,6 +40,7 @@ public class FormPelanggan extends BaseForm {
         txtNama = new JTextField();
         txtTelepon = new JTextField();
         txtAlamat = new JTextField();
+        txtCariNama = new JTextField(14);
 
         String[] label = {"Nama", "Telepon", "Alamat"};
         JComponent[] isian = {txtNama, txtTelepon, txtAlamat};
@@ -74,15 +77,47 @@ public class FormPelanggan extends BaseForm {
         atas.add(panelIsian("Isian Data Pelanggan", label, isian), BorderLayout.CENTER);
         atas.add(panelTombol, BorderLayout.SOUTH);
 
+        JButton btnCari = new JButton("Cari nama");
+        JButton btnSemua = new JButton("Tampilkan semua");
+        btnCari.addActionListener(e -> cariNama());
+        btnSemua.addActionListener(e -> {
+            txtCariNama.setText("");
+            muatTabel();
+        });
+
+        JPanel panelCari = new JPanel();
+        panelCari.add(new JLabel("Nama:"));
+        panelCari.add(txtCariNama);
+        panelCari.add(btnCari);
+        panelCari.add(btnSemua);
+
         setLayout(new BorderLayout(8, 8));
         add(atas, BorderLayout.NORTH);
         add(new JScrollPane(tabel), BorderLayout.CENTER);
+        add(panelCari, BorderLayout.SOUTH);
     }
 
     private void muatTabel() {
         try {
             List<Pelanggan> daftar = dao.ambilSemua();
             model.isiUlang(daftar);
+        } catch (AppException e) {
+            tampilkanKesalahan(e);
+        }
+    }
+
+    private void cariNama() {
+        String nama = txtCariNama.getText().trim();
+        if (nama.isEmpty()) {
+            muatTabel();
+            return;
+        }
+        try {
+            List<Pelanggan> hasil = dao.cariNama(nama);
+            model.isiUlang(hasil);
+            if (hasil.isEmpty()) {
+                pesan("Tidak ada pelanggan bernama " + nama + ".");
+            }
         } catch (AppException e) {
             tampilkanKesalahan(e);
         }
