@@ -2,10 +2,12 @@ package gui;
 
 import dao.JenisPekerjaanDao;
 import exception.AppException;
+import exception.ValidationException;
 import model.JenisPekerjaan;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -21,13 +23,14 @@ public class FormJenisPekerjaan extends BaseForm {
 
     private JTextField txtNama;
     private JTextField txtTarif;
+    private JTextField txtCariNama;
 
     private GenericTableModel<JenisPekerjaan> model;
     private JTable tabel;
     private int idTerpilih;
 
     public FormJenisPekerjaan() {
-        super("Servis Kendaraan - Data Jenis Pekerjaan", 680, 420);
+        super("Servis Kendaraan - Data Jenis Pekerjaan", 680, 460);
         muatTabel();
     }
 
@@ -35,6 +38,7 @@ public class FormJenisPekerjaan extends BaseForm {
     protected void susunKomponen() {
         txtNama = new JTextField();
         txtTarif = new JTextField();
+        txtCariNama = new JTextField(16);
 
         String[] label = {"Nama Pekerjaan", "Tarif (Rp)"};
         JComponent[] isian = {txtNama, txtTarif};
@@ -51,21 +55,37 @@ public class FormJenisPekerjaan extends BaseForm {
             }
         });
 
-        JButton btnBaru = new JButton("Baru");
+        JButton btnBaru   = new JButton("Baru");
         JButton btnSimpan = new JButton("Simpan");
-        JButton btnUbah = new JButton("Ubah");
-        JButton btnHapus = new JButton("Hapus");
+        JButton btnUbah   = new JButton("Ubah");
+        JButton btnHapus  = new JButton("Hapus");
 
-        btnBaru.addActionListener(e -> kosongkan());
+        btnBaru.addActionListener(e   -> kosongkan());
         btnSimpan.addActionListener(e -> simpan());
-        btnUbah.addActionListener(e -> ubah());
-        btnHapus.addActionListener(e -> hapus());
+        btnUbah.addActionListener(e   -> ubah());
+        btnHapus.addActionListener(e  -> hapus());
 
         JPanel panelTombol = new JPanel();
         panelTombol.add(btnBaru);
         panelTombol.add(btnSimpan);
         panelTombol.add(btnUbah);
         panelTombol.add(btnHapus);
+
+        // ---------- panel pencarian ----------
+        JButton btnCari  = new JButton("Cari nama");
+        JButton btnSemua = new JButton("Tampilkan semua");
+        btnCari.addActionListener(e  -> cariNama());
+        btnSemua.addActionListener(e -> {
+            txtCariNama.setText("");
+            muatTabel();
+        });
+
+        JPanel panelCari = new JPanel();
+        panelCari.add(new JLabel("Nama:"));
+        panelCari.add(txtCariNama);
+        panelCari.add(btnCari);
+        panelCari.add(btnSemua);
+        // ------------------------------------
 
         JPanel atas = new JPanel(new BorderLayout());
         atas.add(panelIsian("Isian Jenis Pekerjaan", label, isian), BorderLayout.CENTER);
@@ -74,6 +94,7 @@ public class FormJenisPekerjaan extends BaseForm {
         setLayout(new BorderLayout(8, 8));
         add(atas, BorderLayout.NORTH);
         add(new JScrollPane(tabel), BorderLayout.CENTER);
+        add(panelCari, BorderLayout.SOUTH);
     }
 
     private void muatTabel() {
@@ -99,12 +120,12 @@ public class FormJenisPekerjaan extends BaseForm {
         txtTarif.setText(String.valueOf(jp.getTarif()));
     }
 
-    private JenisPekerjaan dariIsian() {
-        int tarif = 0;
+    private JenisPekerjaan dariIsian() throws ValidationException {
+        int tarif;
         try {
             tarif = Integer.parseInt(txtTarif.getText().trim());
         } catch (NumberFormatException e) {
-            tarif = -1; // jika kosong atau bukan angka, diisi -1 agar ditolak validasi
+            throw new ValidationException("tarif", "harus berupa angka");
         }
         JenisPekerjaan jp = new JenisPekerjaan(txtNama.getText(), tarif);
         jp.setId(idTerpilih);
@@ -156,6 +177,23 @@ public class FormJenisPekerjaan extends BaseForm {
                 muatTabel();
             } else {
                 pesan("Tidak ada baris yang terhapus.");
+            }
+        } catch (AppException e) {
+            tampilkanKesalahan(e);
+        }
+    }
+
+    private void cariNama() {
+        String nama = txtCariNama.getText().trim();
+        if (nama.isEmpty()) {
+            muatTabel();
+            return;
+        }
+        try {
+            List<JenisPekerjaan> hasil = dao.cariNamaList(nama);
+            model.isiUlang(hasil);
+            if (hasil.isEmpty()) {
+                pesan("Tidak ada jenis pekerjaan dengan nama \"" + nama + "\".");
             }
         } catch (AppException e) {
             tampilkanKesalahan(e);
