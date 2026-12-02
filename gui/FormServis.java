@@ -19,7 +19,6 @@ public class FormServis extends BaseForm {
 
     private final ServisDao dao = new ServisDao();
 
-    // JANGAN diberi nilai awal di sini
     private JTextField txtKendaraanId;
     private JTextField txtJenisPekerjaanId;
     private JTextField txtTanggalMasuk;
