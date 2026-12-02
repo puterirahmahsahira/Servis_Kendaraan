@@ -1,13 +1,12 @@
 package dao;
 
-import db.Koneksi;
 import exception.DataAccessException;
 import model.Pelanggan;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
 public class PelangganDao extends BaseDao<Pelanggan> {
 
@@ -38,17 +37,14 @@ public class PelangganDao extends BaseDao<Pelanggan> {
         return p;
     }
 
-    /** Pencarian khas modul pelanggan berdasarkan nomor telepon */
+    // ---------- pencarian khas modul pelanggan ----------
+
     public Pelanggan cariTelepon(String telepon) throws DataAccessException {
-        String sql = "SELECT * FROM pelanggan WHERE telepon = ?";
-        try (Connection c = Koneksi.buka();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, telepon);
-            try (ResultSet r = ps.executeQuery()) {
-                return r.next() ? dariBaris(r) : null;
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("gagal mencari pelanggan", e);
-        }
+        List<Pelanggan> hasil = cariDengan("telepon", telepon);
+        return hasil.isEmpty() ? null : hasil.get(0);
+    }
+
+    public List<Pelanggan> cariNama(String nama) throws DataAccessException {
+        return cariDengan("nama", nama);
     }
 }
