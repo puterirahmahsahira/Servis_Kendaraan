@@ -1,13 +1,11 @@
 package dao;
 
-import db.Koneksi;
 import exception.DataAccessException;
 import model.JenisPekerjaan;
-
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
 public class JenisPekerjaanDao extends BaseDao<JenisPekerjaan> {
 
@@ -22,8 +20,8 @@ public class JenisPekerjaanDao extends BaseDao<JenisPekerjaan> {
     }
 
     @Override
-    protected void isiParameter(PreparedStatement ps, JenisPekerjaan jp) throws SQLException {
-        // Urutan WAJIB sama dengan urutan di kolomData()
+    protected void isiParameter(PreparedStatement ps, JenisPekerjaan jp)
+            throws SQLException {
         ps.setString(1, jp.getNama());
         ps.setInt(2, jp.getTarif());
     }
@@ -37,17 +35,21 @@ public class JenisPekerjaanDao extends BaseDao<JenisPekerjaan> {
         return jp;
     }
 
-    /** Khas modul JenisPekerjaan: pencarian berdasarkan nama */
+    /**
+     * Mencari satu jenis pekerjaan berdasarkan nama (pencarian tepat).
+     * Sebelum Pertemuan 13: ditulis sendiri dengan 12 baris JDBC.
+     * Sesudah Pertemuan 13: cukup 3 baris memakai cariDengan dari BaseDao.
+     */
     public JenisPekerjaan cariNama(String nama) throws DataAccessException {
-        String sql = "SELECT * FROM jenis_pekerjaan WHERE nama = ?";
-        try (Connection c = Koneksi.buka();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, nama);
-            try (ResultSet r = ps.executeQuery()) {
-                return r.next() ? dariBaris(r) : null;
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("gagal mencari jenis pekerjaan", e);
-        }
+        List<JenisPekerjaan> hasil = cariDengan("nama", nama);
+        return hasil.isEmpty() ? null : hasil.get(0);
+    }
+
+    /**
+     * Mencari semua jenis pekerjaan yang namanya mengandung kata tertentu.
+     * Dipakai oleh kotak pencarian di FormJenisPekerjaan.
+     */
+    public List<JenisPekerjaan> cariNamaList(String nama) throws DataAccessException {
+        return cariDengan("nama", nama);
     }
 }
