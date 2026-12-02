@@ -1,4 +1,4 @@
-package Uji;
+package uji;
 
 import dao.JenisPekerjaanDao;
 
