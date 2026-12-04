@@ -1,13 +1,12 @@
 package dao;
 
-import db.Koneksi;
 import exception.DataAccessException;
 import model.Kendaraan;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
 public class KendaraanDao extends BaseDao<Kendaraan> {
 
@@ -35,7 +34,6 @@ public class KendaraanDao extends BaseDao<Kendaraan> {
     protected Kendaraan dariBaris(ResultSet r) throws SQLException {
         Kendaraan k = new Kendaraan();
 
-        // Membaca kolom primary key id (aman jika di database bernama 'id' atau 'id_kendaraan')
         try {
             k.setId(r.getInt("id"));
         } catch (SQLException e) {
@@ -50,21 +48,14 @@ public class KendaraanDao extends BaseDao<Kendaraan> {
         return k;
     }
 
-    /**
-     * Method khas modul kendaraan — tidak diangkat ke BaseDao (Keputusan 3 Jobsheet 12).
-     * Digunakan untuk mencari kendaraan berdasarkan nomor polisi / plat nomor.
-     */
-    public Kendaraan cariPlatNomor(String platNomor) throws DataAccessException {
-        String sql = "SELECT * FROM kendaraan WHERE plat_nomor = ?";
-        try (Connection c = Koneksi.buka();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+    // ---------- pencarian khas modul kendaraan (Jobsheet 13) ----------
 
-            ps.setString(1, platNomor);
-            try (ResultSet r = ps.executeQuery()) {
-                return r.next() ? dariBaris(r) : null;
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("gagal mencari kendaraan berdasarkan plat nomor", e);
-        }
+    public Kendaraan cariPlatNomor(String platNomor) throws DataAccessException {
+        List<Kendaraan> hasil = cariDengan("plat_nomor", platNomor);
+        return hasil.isEmpty() ? null : hasil.get(0);
+    }
+
+    public List<Kendaraan> cariMerek(String merek) throws DataAccessException {
+        return cariDengan("merek", merek);
     }
 }
