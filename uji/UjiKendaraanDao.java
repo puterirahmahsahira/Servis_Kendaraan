@@ -7,49 +7,78 @@ import model.Kendaraan;
 import java.util.List;
 
 public class UjiKendaraanDao {
+
     public static void main(String[] args) {
         KendaraanDao dao = new KendaraanDao();
 
         try {
-            // Asumsikan pelanggan_id = 1 sudah ada di tabel pelanggan
-            Kendaraan baru = new Kendaraan("BM4321BS", "Yamaha NMAX", 2025, 1);
+            Kendaraan baru = new Kendaraan();
+            baru.setPlatNomor("BM9999ZZ");
+            baru.setMerek("Honda Beat");
+            baru.setTahun(2024);
+            baru.setPelangganId(1); // pastikan id pelanggan 1 ada di tabel pelanggan
             dao.simpan(baru);
-            System.out.println("[simpan    ] id dari AUTO_INCREMENT = " + baru.getId());
+            System.out.println("[simpan       ] id dari AUTO_INCREMENT = "
+                    + baru.getId());
 
             Kendaraan dibaca = dao.cariId(baru.getId());
-            if (dibaca != null) {
-                System.out.println("[cariId    ] " + dibaca.label());
-            }
+            System.out.println("[cariId       ] " + dibaca.label());
+            System.out.println("[cariId       ] tahun "
+                    + dibaca.getTahun() + ", pelanggan_id " + dibaca.getPelangganId());
 
-            Kendaraan lewatPlat = dao.cariPlatNomor("BM1234AA");
-            if (lewatPlat != null) {
-                System.out.println("[cariPlat  ] " + lewatPlat.label());
-            }
+            Kendaraan lewatPlat = dao.cariPlatNomor("BM9999ZZ");
+            System.out.println("[cariPlatNomor] " + lewatPlat.label());
 
-            if (dibaca != null) {
-                dibaca.setMerek("Yamaha All New NMAX");
-                System.out.println("[ubah      ] berhasil? " + dao.ubah(dibaca));
-            }
+            dibaca.setTahun(2025);
+            System.out.println("[ubah         ] berhasil? " + dao.ubah(dibaca));
 
             List<Kendaraan> semua = dao.ambilSemua();
-            System.out.println("[ambilSemua] jumlah baris = " + semua.size());
-            for (Kendaraan k : semua) {
-                System.out.println("   " + k.getId() + ". " + k.label());
+            System.out.println("[ambilSemua   ] jumlah baris = " + semua.size());
+
+            List<Kendaraan> hondaBeat = dao.cariMerek("Honda Beat");
+            System.out.println("[cariMerek    ] merek Honda Beat = "
+                    + hondaBeat.size() + " kendaraan");
+            for (Kendaraan k : hondaBeat) {
+                System.out.println("                " + k.label());
             }
 
-            System.out.println("[hapus     ] berhasil? " + dao.hapus(baru.getId()));
-            System.out.println("[hapus     ] id tak ada, berhasil? " + dao.hapus(999999));
+            List<Kendaraan> kosong = dao.cariMerek("Lamborghini");
+            System.out.println("[cariMerek    ] merek Lamborghini = "
+                    + kosong.size() + " kendaraan");
+
+            System.out.println("[hapus        ] berhasil? "
+                    + dao.hapus(baru.getId()));
 
         } catch (AppException e) {
             System.out.println(e.pesanPengguna());
+            if (e.getCause() != null) {
+                System.out.println("Rincian teknis: " + e.getCause().getMessage());
+            }
         }
 
-        // Pengujian data tidak sah
+        // uji aturan validasi
         try {
-            dao.simpan(new Kendaraan("", "Tanpa Plat", 2020, 1));
-            System.out.println("[validasi  ] TIDAK TERJADI - seharusnya ditolak");
+            Kendaraan platKosong = new Kendaraan();
+            platKosong.setPlatNomor("");
+            platKosong.setMerek("Yamaha NMAX");
+            platKosong.setTahun(2023);
+            platKosong.setPelangganId(1);
+            dao.simpan(platKosong);
+            System.out.println("[validasi     ] TIDAK TERJADI - seharusnya ditolak");
         } catch (AppException e) {
-            System.out.println("[validasi  ] " + e.pesanPengguna());
+            System.out.println("[validasi     ] " + e.pesanPengguna());
+        }
+
+        try {
+            Kendaraan tahunSalah = new Kendaraan();
+            tahunSalah.setPlatNomor("BM8888YY");
+            tahunSalah.setMerek("Suzuki");
+            tahunSalah.setTahun(-5);
+            tahunSalah.setPelangganId(1);
+            dao.simpan(tahunSalah);
+            System.out.println("[validasi     ] TIDAK TERJADI - seharusnya ditolak");
+        } catch (AppException e) {
+            System.out.println("[validasi     ] " + e.pesanPengguna());
         }
     }
 }
