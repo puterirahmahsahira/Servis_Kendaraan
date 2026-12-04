@@ -1,6 +1,6 @@
 package dao;
 
-import db.koneksi;
+import db.Koneksi;
 import exception.AppException;
 import exception.DataAccessException;
 import model.Servis;
@@ -60,7 +60,7 @@ public class ServisDao extends BaseDao<Servis> {
                 + "FROM " + namaTabel()
                 + " WHERE keluhan LIKE ? OR status LIKE ? ORDER BY id DESC";
         List<Servis> hasil = new ArrayList<>();
-        try (Connection conn = koneksi.buka();
+        try (Connection conn = Koneksi.buka();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, pola);
             ps.setString(2, pola);
