@@ -70,7 +70,7 @@ public class Kendaraan extends BaseEntity {
      * Memvalidasi aturan bisnis data kendaraan sebelum query dikirim ke database.
      * Menggunakan .trim().isEmpty() agar tetap kompatibel dengan Java 8.
      */
-        @Override
+    @Override
     public void validasi() throws ValidationException {
         if (platNomor == null || platNomor.trim().isEmpty()) {
             throw new ValidationException("plat nomor", "tidak boleh kosong");
