@@ -1,5 +1,10 @@
 package uji;
 
+import gui.FormJenisPekerjaan;
+import gui.FormKendaraan;
+import gui.FormPelanggan;
+import gui.FormServis;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -43,7 +48,7 @@ public class MenuUtamaTim extends JFrame {
         btnPelanggan = new JButton("Pelanggan");
         btnKendaraan = new JButton("Jenis Kendaraan");
         btnJenisPekerjaan = new JButton("Jenis Pekerjaan");
-        btnServis = new JButton(" Data Servis");
+        btnServis = new JButton("Data Servis");
 
         panelTombol.add(btnPelanggan);
         panelTombol.add(btnKendaraan);
@@ -60,19 +65,19 @@ public class MenuUtamaTim extends JFrame {
         add(footer, BorderLayout.SOUTH);
 
         btnPelanggan.addActionListener(e ->
-                JOptionPane.showMessageDialog(this, "Menu Pelanggan")
+                new FormPelanggan().setVisible(true)
         );
 
         btnKendaraan.addActionListener(e ->
-                JOptionPane.showMessageDialog(this, "Menu Kendaraan")
+                new FormKendaraan().setVisible(true)
         );
 
         btnJenisPekerjaan.addActionListener(e ->
-                JOptionPane.showMessageDialog(this, "Menu Jenis Pekerjaan")
+                new FormJenisPekerjaan().setVisible(true)
         );
 
         btnServis.addActionListener(e ->
-                JOptionPane.showMessageDialog(this, "Menu Servis")
+                new FormServis().setVisible(true)
         );
     }
 
