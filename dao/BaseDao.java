@@ -2,7 +2,7 @@ package dao;
 
 import db.koneksi;
 import exception.DataAccessException;
-import exception.ValidationException;
+import exception.AppException;
 import model.BaseEntity;
 
 import java.sql.Connection;
@@ -15,15 +15,21 @@ import java.util.List;
 
 /** Pemilik: Koordinator Basis Data. Anggota lain menurunkan, tidak mengubah. */
 public abstract class BaseDao<T extends BaseEntity> {
+
     // ---------- yang wajib diisi oleh setiap DAO turunan ----------
+
     protected abstract String namaTabel();
+
     protected abstract String[] kolomData();
+
     protected abstract void isiParameter(PreparedStatement ps, T objek)
             throws SQLException;
+
     protected abstract T dariBaris(ResultSet r) throws SQLException;
+
     // ---------- alur yang sama untuk semua tabel ----------
 
-    public void simpan(T objek) throws ValidationException, DataAccessException {
+    public void simpan(T objek) throws AppException, DataAccessException {
         objek.validasi();
         try (Connection c = koneksi.buka();
              PreparedStatement ps = c.prepareStatement(sqlInsert(),
@@ -40,11 +46,12 @@ public abstract class BaseDao<T extends BaseEntity> {
         }
     }
 
-    public boolean ubah(T objek) throws ValidationException, DataAccessException {
+    public boolean ubah(T objek) throws AppException, DataAccessException {
         objek.validasi();
         try (Connection c = koneksi.buka();
              PreparedStatement ps = c.prepareStatement(sqlUpdate())) {
             isiParameter(ps, objek);
+            // tanda tanya terakhir milik WHERE id = ?
             ps.setInt(kolomData().length + 1, objek.getId());
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
@@ -90,48 +97,8 @@ public abstract class BaseDao<T extends BaseEntity> {
             throw new DataAccessException("gagal mencari data " + namaTabel(), e);
         }
     }
-
-    // ==================== DITAMBAHKAN PERTEMUAN 13 ====================
-    /**
-     * Mencari seluruh baris yang satu kolomnya bernilai tertentu.
-     * protected, bukan public: yang boleh memakainya hanya DAO turunan,
-     * yang membungkusnya menjadi method bernama jelas seperti cariNama.
-     */
-    protected List<T> cariDengan(String kolom, Object nilai)
-            throws DataAccessException {
-        if (!kolomDiizinkan(kolom)) {
-            throw new DataAccessException(
-                    "kolom " + kolom + " bukan milik tabel " + namaTabel(), null);
-        }
-        String sql = "SELECT * FROM " + namaTabel()
-                + " WHERE " + kolom + " = ? ORDER BY id";
-        List<T> hasil = new ArrayList<T>();
-        try (Connection c = koneksi.buka();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setObject(1, nilai);
-            try (ResultSet r = ps.executeQuery()) {
-                while (r.next()) {
-                    hasil.add(dariBaris(r));
-                }
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("gagal mencari data " + namaTabel(), e);
-        }
-        return hasil;
-    }
-
-    /** Hanya nama kolom yang ditulis sendiri oleh DAO turunan yang diizinkan. */
-    private boolean kolomDiizinkan(String kolom) {
-        for (String k : kolomData()) {
-            if (k.equals(kolom)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    // ==================================================================
-
     // ---------- penyusun SQL ----------
+
     private String sqlInsert() {
         String[] kolom = kolomData();
         StringBuilder sb = new StringBuilder();
@@ -161,6 +128,46 @@ public abstract class BaseDao<T extends BaseEntity> {
         return sb.toString();
     }
 
+    /**
+     * Mencari seluruh baris yang satu kolomnya bernilai tertentu.
+     *
+     * protected, bukan public: yang boleh memakainya hanya DAO turunan, yang
+     * membungkusnya menjadi method bernama jelas seperti cariTujuan.
+     */
+    protected List<T> cariDengan(String kolom, Object nilai)
+            throws DataAccessException {
+        if (!kolomDiizinkan(kolom)) {
+            throw new DataAccessException("kolom '" + kolom
+                    + "' bukan milik tabel " + namaTabel(), null);
+        }
+        String sql = "SELECT * FROM " + namaTabel()
+                + " WHERE " + kolom + " = ? ORDER BY id";
+        List<T> hasil = new ArrayList<T>();
+        try (Connection c = koneksi.buka();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setObject(1, nilai);
+            try (ResultSet r = ps.executeQuery()) {
+                while (r.next()) {
+                    hasil.add(dariBaris(r));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("gagal mencari data " + namaTabel(), e);
+        }
+        return hasil;
+    }
+
+    /** Hanya nama kolom yang ditulis sendiri oleh DAO turunan yang diizinkan. */
+    private boolean kolomDiizinkan(String kolom) {
+        for (String k : kolomData()) {
+            if (k.equals(kolom)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public String lihatSqlInsert() { return sqlInsert(); }
+
     public String lihatSqlUpdate() { return sqlUpdate(); }
 }
