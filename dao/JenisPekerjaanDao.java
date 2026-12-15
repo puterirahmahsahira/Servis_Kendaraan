@@ -6,6 +6,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import exception.AppException;
+import exception.JenisPekerjaanSudahAdaException;
 
 public class JenisPekerjaanDao extends BaseDao<JenisPekerjaan> {
 
@@ -51,5 +53,28 @@ public class JenisPekerjaanDao extends BaseDao<JenisPekerjaan> {
      */
     public List<JenisPekerjaan> cariNamaList(String nama) throws DataAccessException {
         return cariDengan("nama", nama);
+    }
+
+    @Override
+    public void simpan(JenisPekerjaan jp) throws AppException {
+        jp.validasi();
+        String nama = jp.getNama().trim();
+        if (cariNama(nama) != null) {
+            throw new JenisPekerjaanSudahAdaException(nama);
+        }
+        jp.setNama(nama);
+        super.simpan(jp);
+    }
+
+    @Override
+    public boolean ubah(JenisPekerjaan jp) throws AppException {
+        jp.validasi();
+        String nama = jp.getNama().trim();
+        JenisPekerjaan ada = cariNama(nama);
+        if (ada != null && ada.getId() != jp.getId()) {
+            throw new JenisPekerjaanSudahAdaException(nama);
+        }
+        jp.setNama(nama);
+        return super.ubah(jp);
     }
 }
